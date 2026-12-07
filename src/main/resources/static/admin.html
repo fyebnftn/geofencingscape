@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Admin Gimcana</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060a11;
+      --panel: #0f1727;
+      --panel-2: #121d33;
+      --line: #27324a;
+      --text: #e7eefb;
+      --muted: #9faec8;
+      --accent: #47b5ff;
+      --good: #4ad39d;
+      --warn: #ffc45e;
+      --danger: #ff6778;
+      --radius: 14px;
+      --shadow: 0 16px 38px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Noto Sans", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(71, 181, 255, 0.16), transparent 30%),
+        radial-gradient(circle at 85% 0%, rgba(74, 211, 157, 0.14), transparent 35%),
+        linear-gradient(170deg, #070b12, var(--bg));
+      color: var(--text);
+      padding: 14px;
+    }
+
+    .layout {
+      max-width: 880px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .card {
+      background: linear-gradient(170deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 23px;
+      line-height: 1.2;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .meta > div {
+      border: 1px solid #2d3c58;
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .meta b {
+      display: block;
+      color: #bbcbeb;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 3px;
+    }
+
+    .value {
+      font-size: 19px;
+      font-weight: 700;
+      color: #f2f6ff;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #f6f9ff;
+      background: linear-gradient(170deg, #3eafff, #337fff);
+    }
+
+    .btn.ghost {
+      background: linear-gradient(170deg, #2e3d59, #27344c);
+      color: #dbe5fb;
+    }
+
+    .btn.danger {
+      background: linear-gradient(170deg, #ff6877, #e64d5f);
+    }
+
+    .input {
+      border: 1px solid #344a6c;
+      background: #10192b;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px;
+      width: 100px;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status.ok {
+      color: var(--good);
+    }
+
+    .status.err {
+      color: var(--danger);
+    }
+
+    .log-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 380px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .log-item {
+      border: 1px solid #304260;
+      border-radius: 10px;
+      padding: 9px;
+      background: #0d1625;
+      line-height: 1.35;
+      font-size: 14px;
+    }
+
+    .log-item .t {
+      color: #9fb0cc;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    a.map-link {
+      color: #8ccdff;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    a.map-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (min-width: 760px) {
+      .layout {
+        gap: 14px;
+      }
+      .meta {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="card">
+      <h1>Panell Admin Gimcana</h1>
+      <p>Seguiment en temps real cada 5 segons.</p>
+      <div class="meta">
+        <div>
+          <b>Etapa actual</b>
+          <span id="etapa" class="value">-</span>
+        </div>
+        <div>
+          <b>Distancia restant</b>
+          <span id="distancia" class="value">-</span>
+        </div>
+        <div>
+          <b>Darrera actualitzacio</b>
+          <span id="actualitzacio" class="value" style="font-size:14px;">-</span>
+        </div>
+        <div>
+          <b>Pistes demanades</b>
+          <span id="pistes" class="value">-</span>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 12px;">
+        <a id="maps-link" class="map-link" target="_blank" rel="noopener">Obrir ultima ubicacio a Google Maps</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Control partida</h2>
+      <div class="row" style="margin-bottom: 8px;">
+        <button id="btn-retrocedir" class="btn ghost" type="button">Retrocedir etapa</button>
+        <button id="btn-avancar" class="btn" type="button">Avancar etapa</button>
+      </div>
+      <div class="row">
+        <input id="ordre-input" class="input" type="number" min="1" placeholder="Ordre">
+        <button id="btn-forcar" class="btn ghost" type="button">Forcar ordre</button>
+        <button id="btn-reiniciar" class="btn danger" type="button">Reiniciar partida</button>
+      </div>
+      <p id="admin-status" class="status" style="margin-top: 10px;"></p>
+    </section>
+
+    <section class="card">
+      <h2>Historial d'esdeveniments</h2>
+      <div id="logs" class="log-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      monitor: null,
+      pollTimer: null,
+      busy: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || ("HTTP " + res.status));
+      }
+
+      const ct = res.headers.get("content-type") || "";
+      return ct.includes("application/json") ? res.json() : null;
+    }
+
+    function fmtNum(value) {
+      if (value === null || value === undefined || Number.isNaN(value)) {
+        return "-";
+      }
+      return Math.round(Number(value)) + " m";
+    }
+
+    function fmtDate(value) {
+      if (!value) {
+        return "-";
+      }
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) {
+        return value;
+      }
+      return d.toLocaleString("ca-ES");
+    }
+
+    function render(monitor) {
+      state.monitor = monitor;
+
+      $("etapa").textContent = monitor.etapaActualOrdre ?? "-";
+      $("distancia").textContent = fmtNum(monitor.distanciaRestantMetres);
+      $("actualitzacio").textContent = fmtDate(monitor.ultimaActualitzacio);
+      $("pistes").textContent = monitor.pistesDemanades ?? 0;
+
+      const hasCoords = monitor.ultimaLatitud !== null && monitor.ultimaLatitud !== undefined
+        && monitor.ultimaLongitud !== null && monitor.ultimaLongitud !== undefined;
+
+      const maps = $("maps-link");
+      if (hasCoords) {
+        maps.href = "https://www.google.com/maps?q=" + monitor.ultimaLatitud + "," + monitor.ultimaLongitud;
+        maps.textContent = "Obrir ultima ubicacio a Google Maps";
+      } else {
+        maps.removeAttribute("href");
+        maps.textContent = "Sense ubicacio registrada encara";
+      }
+
+      const logs = Array.isArray(monitor.logs) ? monitor.logs : [];
+      const logsWrap = $("logs");
+      logsWrap.innerHTML = logs.length ? "" : "<p class=\"status\">Encara no hi ha esdeveniments.</p>";
+
+      logs.forEach((log) => {
+        const item = document.createElement("article");
+        item.className = "log-item";
+        item.innerHTML =
+          '<div class="t">' + escapeHtml(fmtDate(log.timestamp)) + '</div>'
+          + '<div><b>Etapa ' + escapeHtml(String(log.etapaOrdre ?? "-")) + '</b> · '
+          + escapeHtml(log.accio || "-") + '</div>'
+          + '<div>' + escapeHtml(log.detall || "") + '</div>';
+        logsWrap.appendChild(item);
+      });
+    }
+
+    async function carregarMonitor() {
+      if (state.busy) {
+        return;
+      }
+
+      state.busy = true;
+      try {
+        const monitor = await api("/api/gimcana/admin/monitor");
+        render(monitor);
+        setStatus("Monitor actualitzat", "ok");
+      } catch (err) {
+        setStatus("Error carregant monitor", "err");
+      } finally {
+        state.busy = false;
+      }
+    }
+
+    function setStatus(msg, type) {
+      const el = $("admin-status");
+      el.textContent = msg;
+      el.className = "status " + (type || "");
+    }
+
+    async function forcar(ordre) {
+      try {
+        await api("/api/gimcana/admin/forcar/" + ordre, { method: "POST" });
+        setStatus("Etapa forcada a ordre " + ordre, "ok");
+        await carregarMonitor();
+      } catch (err) {
+        setStatus("No s'ha pogut forcar etapa", "err");
+      }
+    }
+
+    async function reiniciar() {
+      try {
+        await api("/api/gimcana/admin/reiniciar", { method: "POST" });
+        setStatus("Partida reiniciada", "ok");
+        await carregarMonitor();
+      } catch (err) {
+        setStatus("No s'ha pogut reiniciar", "err");
+      }
+    }
+
+    function getCurrentOrdre() {
+      const val = state.monitor && Number.isFinite(Number(state.monitor.etapaActualOrdre))
+        ? Number(state.monitor.etapaActualOrdre)
+        : 1;
+      return Math.max(1, Math.floor(val));
+    }
+
+    function wireEvents() {
+      $("btn-avancar").addEventListener("click", async () => {
+        const next = getCurrentOrdre() + 1;
+        await forcar(next);
+      });
+
+      $("btn-retrocedir").addEventListener("click", async () => {
+        const prev = Math.max(1, getCurrentOrdre() - 1);
+        await forcar(prev);
+      });
+
+      $("btn-forcar").addEventListener("click", async () => {
+        const input = $("ordre-input");
+        const ordre = Number(input.value);
+        if (!Number.isFinite(ordre) || ordre < 1) {
+          setStatus("Introdueix un ordre valid (>=1)", "err");
+          return;
+        }
+        await forcar(Math.floor(ordre));
+      });
+
+      $("btn-reiniciar").addEventListener("click", async () => {
+        const ok = confirm("Vols reiniciar la partida?");
+        if (!ok) {
+          return;
+        }
+        await reiniciar();
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function bootstrap() {
+      wireEvents();
+      await carregarMonitor();
+      state.pollTimer = setInterval(carregarMonitor, 5000);
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
