@@ -18,7 +18,8 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: Dockerfile
     container_name: gimcana_backend
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/gimcana40?allowPublicKeyRetrieval=true&useSSL=false
