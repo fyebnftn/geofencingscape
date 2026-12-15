@@ -39,11 +39,21 @@ function render(monitor) {
   const hasCoords = monitor.ultimaLatitud != null && monitor.ultimaLongitud != null;
   const maps = $("maps-link");
   if (hasCoords) {
-    maps.href = "https://www.google.com/maps?q=" + monitor.ultimaLatitud + "," + monitor.ultimaLongitud;
+    const q = encodeURIComponent(monitor.ultimaLatitud + "," + monitor.ultimaLongitud);
+    maps.href = "https://www.google.com/maps?q=" + q;
     maps.textContent = "Obrir ultima ubicacio a Google Maps";
+    const embedUrl = "https://www.google.com/maps?q=" + q + "&z=17&output=embed";
+    const frame = $("maps-frame");
+    if (frame.getAttribute("src") !== embedUrl) {
+      frame.src = embedUrl;
+    }
+    frame.hidden = false;
+    $("maps-empty").hidden = true;
   } else {
     maps.removeAttribute("href");
     maps.textContent = "Sense ubicacio registrada encara";
+    $("maps-frame").hidden = true;
+    $("maps-empty").hidden = false;
   }
 
   const logs = Array.isArray(monitor.logs) ? monitor.logs : [];
