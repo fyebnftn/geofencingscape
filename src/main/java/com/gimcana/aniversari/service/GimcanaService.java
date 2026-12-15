@@ -8,9 +8,8 @@ import com.gimcana.aniversari.model.RegistreEsdeveniment;
 import com.gimcana.aniversari.repository.EstatPartidaRepository;
 import com.gimcana.aniversari.repository.EtapaRepository;
 import com.gimcana.aniversari.repository.RegistreEsdevenimentRepository;
-import jakarta.annotation.PostConstruct;
 import java.text.Normalizer;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
@@ -30,11 +29,6 @@ public class GimcanaService {
     private final EstatPartidaRepository estatPartidaRepository;
     private final RegistreEsdevenimentRepository registreEsdevenimentRepository;
 
-    @PostConstruct
-    public void inicialitzarEstatPartidaSiNoExisteix() {
-        inicialitzarEstatPartida();
-    }
-
     public EstatPartida inicialitzarEstatPartida() {
         return estatPartidaRepository.findById(ESTAT_ID).orElseGet(() -> {
             if (!etapaRepository.existsByOrdre(1)) {
@@ -48,7 +42,7 @@ public class GimcanaService {
                     .id(ESTAT_ID)
                     .etapaActualOrdre(1)
                     .enigmaIntermigResolt(false)
-                    .ultimaActualitzacio(LocalDateTime.now())
+                    .ultimaActualitzacio(Instant.now())
                     .pistesDemanades(0)
                     .build();
 
@@ -74,7 +68,7 @@ public class GimcanaService {
 
         estat.setUltimaLatitud(lat);
         estat.setUltimaLongitud(lng);
-        estat.setUltimaActualitzacio(LocalDateTime.now());
+        estat.setUltimaActualitzacio(Instant.now());
 
         double distancia = calcularDistanciaHaversine(
                 lat,
@@ -118,7 +112,7 @@ public class GimcanaService {
 
         if (correcta) {
             estat.setEnigmaIntermigResolt(true);
-            estat.setUltimaActualitzacio(LocalDateTime.now());
+            estat.setUltimaActualitzacio(Instant.now());
             estatPartidaRepository.save(estat);
             registrarEsdeveniment(etapaActual.getOrdre(), "RESPOSTA_OK", "Enigma intermig resolt correctament");
         } else {
@@ -140,7 +134,7 @@ public class GimcanaService {
         estat.setEtapaActualOrdre(etapa.getOrdre());
         estat.setEnigmaIntermigResolt(false);
         estat.setPistesDemanades(0);
-        estat.setUltimaActualitzacio(LocalDateTime.now());
+        estat.setUltimaActualitzacio(Instant.now());
         estatPartidaRepository.save(estat);
 
         registrarEsdeveniment(etapa.getOrdre(), "ADMIN_FORCAR_ETAPA", "Canvi forcat d'etapa a ordre " + ordre);
@@ -157,7 +151,7 @@ public class GimcanaService {
         estat.setEnigmaIntermigResolt(false);
         estat.setUltimaLatitud(null);
         estat.setUltimaLongitud(null);
-        estat.setUltimaActualitzacio(LocalDateTime.now());
+        estat.setUltimaActualitzacio(Instant.now());
         estat.setPistesDemanades(0);
         estatPartidaRepository.save(estat);
 
@@ -175,7 +169,7 @@ public class GimcanaService {
         Etapa etapa = obtenirEtapaActual(estat);
 
         estat.setPistesDemanades((estat.getPistesDemanades() == null ? 0 : estat.getPistesDemanades()) + 1);
-        estat.setUltimaActualitzacio(LocalDateTime.now());
+        estat.setUltimaActualitzacio(Instant.now());
         estatPartidaRepository.save(estat);
 
         registrarEsdeveniment(etapa.getOrdre(), "PISTA_" + nivell, "S'ha demanat pista nivell " + nivell);
@@ -247,7 +241,7 @@ public class GimcanaService {
                     estat.setEtapaActualOrdre(seg.getOrdre());
                     estat.setEnigmaIntermigResolt(false);
                     estat.setPistesDemanades(0);
-                    estat.setUltimaActualitzacio(LocalDateTime.now());
+                    estat.setUltimaActualitzacio(Instant.now());
                     registrarEsdeveniment(seg.getOrdre(), "AVANCAR_ETAPA", "Avanc automatic a etapa ordre " + seg.getOrdre());
                 }, () -> registrarEsdeveniment(etapaActual.getOrdre(), "FINAL_GIMCANA", "No hi ha mes etapes disponibles"));
     }
@@ -257,7 +251,7 @@ public class GimcanaService {
                 .etapaOrdre(etapaOrdre)
                 .accio(accio)
                 .detall(detall)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
         registreEsdevenimentRepository.save(registre);
     }

@@ -2,7 +2,7 @@ package com.gimcana.aniversari.dto;
 
 import com.gimcana.aniversari.model.Etapa;
 import com.gimcana.aniversari.model.RegistreEsdeveniment;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,7 +22,7 @@ public class MonitorAdminDTO {
     private Boolean enigmaIntermigResolt;
     private Double ultimaLatitud;
     private Double ultimaLongitud;
-    private LocalDateTime ultimaActualitzacio;
+    private Instant ultimaActualitzacio;
     private Integer pistesDemanades;
     private Double distanciaRestantMetres;
     private Etapa etapaActual;

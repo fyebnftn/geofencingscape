@@ -4,7 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -34,7 +34,7 @@ public class EstatPartida {
     private Double ultimaLongitud;
 
     @Column(nullable = false)
-    private LocalDateTime ultimaActualitzacio;
+    private Instant ultimaActualitzacio;
 
     @Column(nullable = false)
     private Integer pistesDemanades;
