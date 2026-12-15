@@ -28,6 +28,8 @@ public class EstatPartidaResponseDTO {
     private String enigmaDestiSeguent;
     private String pista1;
     private String pista2;
+    private Boolean pista1Demanada;
+    private Boolean pista2Demanada;
     private Double pista3Latitud;
     private Double pista3Longitud;
     private Boolean enigmaIntermigResolt;

@@ -102,6 +102,8 @@ function parseOpcions(raw) {
 
 function render(estat) {
   state.current = estat;
+  state.hint1Shown = Boolean(estat.pista1Demanada);
+  state.hint2Shown = Boolean(estat.pista2Demanada);
   if (state.lastEtapaOrdre === null) {
     state.lastEtapaOrdre = estat.etapaActualOrdre;
   }
@@ -284,8 +286,14 @@ async function refrescarEstat() {
 }
 
 async function demanarPista(nivell) {
+  if ((nivell === 2 && !state.hint1Shown) || (nivell === 3 && !state.hint2Shown)) {
+    setStatus($("hint-request-status"), "Consulta primero la pista anterior", "warn");
+    return;
+  }
+
   try {
     await api("/api/gimcana/pista/" + nivell, { method: "POST" });
+    setStatus($("hint-request-status"), "", "");
     if (nivell === 1) {
       state.hint1Shown = true;
     }
