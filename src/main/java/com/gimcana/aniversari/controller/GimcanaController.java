@@ -6,7 +6,9 @@ import com.gimcana.aniversari.dto.RespostaRequestDTO;
 import com.gimcana.aniversari.dto.UbicacioRequestDTO;
 import com.gimcana.aniversari.service.GimcanaService;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,8 +31,11 @@ public class GimcanaController {
     }
 
     @PostMapping("/ubicacio")
-    public EstatPartidaResponseDTO processarUbicacio(@RequestBody UbicacioRequestDTO request) {
-        return gimcanaService.processarUbicacio(request.getLat(), request.getLng());
+    public ResponseEntity<EstatPartidaResponseDTO> processarUbicacio(@RequestBody UbicacioRequestDTO request) {
+        Optional<EstatPartidaResponseDTO> canviEtapa = gimcanaService.processarUbicacio(request.getLat(), request.getLng());
+        return canviEtapa
+                .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.noContent().<EstatPartidaResponseDTO>build());
     }
 
     @PostMapping("/resposta")

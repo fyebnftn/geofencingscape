@@ -332,19 +332,14 @@ function enviarUbicacio() {
         })
       });
 
-      render(estat);
-      const after = estat ? estat.etapaActualOrdre : null;
-
-      if (before !== null && after !== null && after !== before) {
-        if (navigator.vibrate) {
+      if (estat) {
+        const after = estat.etapaActualOrdre;
+        if (before !== null && after !== before && navigator.vibrate) {
           navigator.vibrate([180, 60, 220]);
         }
-        state.hint1Shown = false;
-        state.hint2Shown = false;
-        await refrescarEstat();
+        render(estat);
+        state.lastEtapaOrdre = after;
       }
-
-      state.lastEtapaOrdre = after;
     } catch (err) {
       setStatus(geoStatus, "Error enviando ubicación", "err");
     } finally {

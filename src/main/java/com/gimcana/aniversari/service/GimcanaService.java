@@ -12,6 +12,8 @@ import java.text.Normalizer;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -61,13 +63,14 @@ public class GimcanaService {
         return construirResposta(estat, etapa);
     }
 
-    public EstatPartidaResponseDTO processarUbicacio(Double lat, Double lng) {
+    public Optional<EstatPartidaResponseDTO> processarUbicacio(Double lat, Double lng) {
         if (lat == null || lng == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "lat i lng son obligatoris");
         }
 
         EstatPartida estat = inicialitzarEstatPartida();
         Etapa etapaActual = obtenirEtapaActual(estat);
+        Integer ordreEtapaAbans = estat.getEtapaActualOrdre();
 
         estat.setUltimaLatitud(lat);
         estat.setUltimaLongitud(lng);
@@ -80,23 +83,17 @@ public class GimcanaService {
                 etapaActual.getLongitud()
         );
 
-        registrarEsdeveniment(
-                etapaActual.getOrdre(),
-                "UBICACIO",
-                String.format(Locale.ROOT, "Distancia a objectiu: %.2f m", distancia)
-        );
-
         if (distancia <= etapaActual.getRadiMetres()) {
-            registrarEsdeveniment(etapaActual.getOrdre(), "ARRIBADA", "L'usuari es dins el radi de l'etapa actual");
-
             if (Boolean.FALSE.equals(etapaActual.getTeEnigmaIntermig()) || Boolean.TRUE.equals(estat.getEnigmaIntermigResolt())) {
                 avancarEtapa(estat, etapaActual);
             }
         }
 
         estatPartidaRepository.save(estat);
-        Etapa etapaResultant = obtenirEtapaActual(estat);
-        return construirResposta(estat, etapaResultant);
+        if (!Objects.equals(ordreEtapaAbans, estat.getEtapaActualOrdre())) {
+            return Optional.of(construirResposta(estat, obtenirEtapaActual(estat)));
+        }
+        return Optional.empty();
     }
 
     public boolean validarResposta(String resposta) {
@@ -267,17 +264,25 @@ public class GimcanaService {
     }
 
     private void avancarEtapa(EstatPartida estat, Etapa etapaActual) {
-        etapaRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(etapaActual.getOrdre())
-                .ifPresentOrElse(seg -> {
-                    estat.setEtapaActualOrdre(seg.getOrdre());
-                    estat.setEnigmaIntermigResolt(false);
-                    estat.setPistesDemanades(0);
-                    estat.setPista1Demanada(false);
-                    estat.setPista2Demanada(false);
-                    estat.setPista3MapaDemanada(false);
-                    estat.setUltimaActualitzacio(Instant.now());
-                    registrarEsdeveniment(seg.getOrdre(), "AVANCAR_ETAPA", "Avanc automatic a etapa ordre " + seg.getOrdre());
-                }, () -> registrarEsdeveniment(etapaActual.getOrdre(), "FINAL_GIMCANA", "No hi ha mes etapes disponibles"));
+        Optional<Etapa> seguent = etapaRepository.findFirstByOrdreGreaterThanOrderByOrdreAsc(etapaActual.getOrdre());
+        if (seguent.isEmpty()) {
+            if (registreEsdevenimentRepository.existsByEtapaOrdreAndAccio(etapaActual.getOrdre(), "FINAL_GIMCANA")) {
+                return;
+            }
+            registrarEsdeveniment(etapaActual.getOrdre(), "FINAL_GIMCANA", "No hi ha mes etapes disponibles");
+            return;
+        }
+
+        Etapa seg = seguent.get();
+        registrarEsdeveniment(etapaActual.getOrdre(), "ARRIBADA", "L'usuari es dins el radi de l'etapa actual");
+        estat.setEtapaActualOrdre(seg.getOrdre());
+        estat.setEnigmaIntermigResolt(false);
+        estat.setPistesDemanades(0);
+        estat.setPista1Demanada(false);
+        estat.setPista2Demanada(false);
+        estat.setPista3MapaDemanada(false);
+        estat.setUltimaActualitzacio(Instant.now());
+        registrarEsdeveniment(seg.getOrdre(), "AVANCAR_ETAPA", "Avanc automatic a etapa ordre " + seg.getOrdre());
     }
 
     private void registrarEsdeveniment(Integer etapaOrdre, String accio, String detall) {
