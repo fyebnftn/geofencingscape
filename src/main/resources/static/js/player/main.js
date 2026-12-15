@@ -15,7 +15,7 @@ const state = {
 
 const RICH_TEXT_TAGS = new Set([
   "b", "strong", "i", "em", "u", "s", "br", "p", "div",
-  "ul", "ol", "li", "blockquote"
+  "ul", "ol", "li", "blockquote", "span"
 ]);
 
 function sanitizeRichNode(node) {
@@ -247,6 +247,36 @@ function renderDesti(estat) {
   );
   renderHint("hint1", state.hint1Shown, estat.pista1);
   renderHint("hint2", state.hint2Shown, estat.pista2);
+  renderHint3Map(estat);
+}
+
+function renderHint3Map(estat) {
+  const wrap = $("hint3-map");
+  const lat = Number(estat.pista3Latitud);
+  const lng = Number(estat.pista3Longitud);
+  if (
+    estat.pista3Latitud == null
+    || estat.pista3Longitud == null
+    || !Number.isFinite(lat)
+    || !Number.isFinite(lng)
+    || Math.abs(lat) > 90
+    || Math.abs(lng) > 180
+  ) {
+    wrap.classList.add("hidden");
+    $("hint3-map-frame").removeAttribute("src");
+    $("hint3-map-link").removeAttribute("href");
+    return;
+  }
+
+  const query = encodeURIComponent(lat + "," + lng);
+  const embedUrl = "https://www.google.com/maps?q=" + query + "&z=18&output=embed";
+  const map = $("hint3-map-frame");
+  if (map.getAttribute("src") !== embedUrl) {
+    map.src = embedUrl;
+  }
+  $("hint3-map-link").href = "https://www.google.com/maps?q=" + query;
+  $("hint3-radius").textContent = "La prueba se activa dentro de " + estat.radiMetres + " m de este punto.";
+  wrap.classList.remove("hidden");
 }
 
 async function refrescarEstat() {
@@ -325,6 +355,7 @@ function enviarUbicacio() {
 function initEvents() {
   $("btn-pista1").addEventListener("click", () => demanarPista(1));
   $("btn-pista2").addEventListener("click", () => demanarPista(2));
+  $("btn-pista3").addEventListener("click", () => demanarPista(3));
   $("btn-recarregar").addEventListener("click", refrescarEstat);
 }
 

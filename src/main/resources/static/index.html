@@ -33,9 +33,22 @@
       <div class="row">
         <button class="btn secondary" id="btn-pista1" type="button">Pedir pista 1</button>
         <button class="btn secondary" id="btn-pista2" type="button">Pedir pista 2</button>
+        <button class="btn secondary" id="btn-pista3" type="button">Pedir pista 3 · Ver mapa</button>
       </div>
       <div id="hint1" class="hint hidden rich-content"></div>
       <div id="hint2" class="hint hidden rich-content"></div>
+      <section id="hint3-map" class="hint hidden">
+        <h3>Mapa del punto de activación</h3>
+        <p id="hint3-radius" class="status"></p>
+        <iframe
+          id="hint3-map-frame"
+          class="map-frame"
+          title="Punto actual de activación de la prueba"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen></iframe>
+        <a id="hint3-map-link" class="map-link" target="_blank" rel="noopener noreferrer">Abrir punto en Google Maps</a>
+      </section>
     </section>
 
     <section class="card stack">

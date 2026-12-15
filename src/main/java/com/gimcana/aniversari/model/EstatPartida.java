@@ -38,4 +38,7 @@ public class EstatPartida {
 
     @Column(nullable = false)
     private Integer pistesDemanades;
+
+    @Column(nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
+    private Boolean pista3MapaDemanada;
 }

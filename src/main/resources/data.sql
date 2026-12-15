@@ -1,8 +1,4 @@
--- 1. Neteja prèvia (opcional, si vols substituir les etapes de prova actuals)
--- Substitueix 'etapes' pel nom exacte de la teva taula si fos 'etapa'
-TRUNCATE TABLE etapes;
-
--- 2. Inserció de les 8 etapes de la gimcana (textos en castellà)
+-- Inserció/actualització de les etapes sense esborrar-les a cada arrencada.
 INSERT INTO etapes (
     ordre,
     titol,
@@ -99,7 +95,7 @@ INSERT INTO etapes (
     'Destino exacto: XXXXXXXXXXXX',
     41.37338,
     2.16782,
-    65
+    15
 ),
 -- ETAPA 4: UPC Arquitectura Tècnica -> Envia cap a Mojito Club
 (
@@ -153,13 +149,13 @@ INSERT INTO etapes (
     'TEXT',
     'Cuántos triangulos hay en esta imagen?<img
   class="fit-picture"
-  src="/images/enigma_visual.jpg"
+  src="images/enigma_visual.jpg"
   alt="Triangulos" />',
     '',
     '18',
-    'De aquel primer piso dimos el salto a nuestra vida actual.<br> Apareció un nuevo integrante de la familia, ¿de 2 se pasó a ser 3! LA vida entera cambió. Dejamos los descansos indeterminados y los planes personales para bolcar la vida en la nueva vida que venía.
-    Nuevas amistades para nuevos momentos. Cambiamos el New, Mantras y demás por un nuevo punto neuralgico de reunión. Acércate a allí, hay un montón de cosa nuevas por aprender.',
-    'Camina 3 minutos hacia abajo.. de verdad.. no está tan lejos.',
+    'De aquel primer piso dimos el salto a nuestra vida actual.<br> Apareció un nuevo integrante de la familia, ¡de ser 2 se pasó a ser 3! La vida entera cambió. Dejamos los descansos indeterminados y los planes personales para bolcar la vida en la nueva vida que venía.
+    Nuevas amistades para nuevos momentos. Cambiamos el New, Mantras y demás por un nuevo punto neurálgico de reunión. Acércate a allí, hay un montón de cosa nuevas por aprender.',
+    'Camina 3 minutos hacia abajo... es peatonal... de verdad... no está tan lejos.',
     'Destino exacto: Calle de Rogent (Escolàpies Sant Martí).',
     41.41262,
     2.17955,
@@ -206,4 +202,21 @@ INSERT INTO etapes (
     41.38672,
     2.18415,
     0
-);
+)
+ON DUPLICATE KEY UPDATE
+    titol = VALUES(titol),
+    subtitol = VALUES(subtitol),
+    intro_text = VALUES(intro_text),
+    avis_moto = VALUES(avis_moto),
+    video_url = VALUES(video_url),
+    te_enigma_intermig = VALUES(te_enigma_intermig),
+    tipus_pregunta = VALUES(tipus_pregunta),
+    pregunta_enigma = VALUES(pregunta_enigma),
+    opcions_json = VALUES(opcions_json),
+    resposta_correcta = VALUES(resposta_correcta),
+    enigma_desti_seguent = VALUES(enigma_desti_seguent),
+    pista1 = VALUES(pista1),
+    pista2 = VALUES(pista2),
+    latitud = VALUES(latitud),
+    longitud = VALUES(longitud),
+    radi_metres = VALUES(radi_metres);

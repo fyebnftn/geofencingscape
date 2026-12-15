@@ -44,6 +44,7 @@ public class GimcanaService {
                     .enigmaIntermigResolt(false)
                     .ultimaActualitzacio(Instant.now())
                     .pistesDemanades(0)
+                    .pista3MapaDemanada(false)
                     .build();
 
             registrarEsdeveniment(1, "INIT", "Inicialitzacio de la partida");
@@ -134,6 +135,7 @@ public class GimcanaService {
         estat.setEtapaActualOrdre(etapa.getOrdre());
         estat.setEnigmaIntermigResolt(false);
         estat.setPistesDemanades(0);
+        estat.setPista3MapaDemanada(false);
         estat.setUltimaActualitzacio(Instant.now());
         estatPartidaRepository.save(estat);
 
@@ -153,6 +155,7 @@ public class GimcanaService {
         estat.setUltimaLongitud(null);
         estat.setUltimaActualitzacio(Instant.now());
         estat.setPistesDemanades(0);
+        estat.setPista3MapaDemanada(false);
         estatPartidaRepository.save(estat);
 
         registrarEsdeveniment(1, "ADMIN_REINICI", "Partida reiniciada");
@@ -161,14 +164,23 @@ public class GimcanaService {
     }
 
     public EstatPartidaResponseDTO registrarPistaDemanada(Integer nivell) {
-        if (nivell == null || (nivell != 1 && nivell != 2)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "nivell de pista invalid. Valors admesos: 1 o 2");
+        if (nivell == null || (nivell != 1 && nivell != 2 && nivell != 3)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "nivell de pista invalid. Valors admesos: 1, 2 o 3");
         }
 
         EstatPartida estat = inicialitzarEstatPartida();
         Etapa etapa = obtenirEtapaActual(estat);
 
+        if (nivell == 3
+                && Boolean.TRUE.equals(etapa.getTeEnigmaIntermig())
+                && !Boolean.TRUE.equals(estat.getEnigmaIntermigResolt())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cal resoldre l'enigma abans de demanar el mapa");
+        }
+
         estat.setPistesDemanades((estat.getPistesDemanades() == null ? 0 : estat.getPistesDemanades()) + 1);
+        if (nivell == 3) {
+            estat.setPista3MapaDemanada(true);
+        }
         estat.setUltimaActualitzacio(Instant.now());
         estatPartidaRepository.save(estat);
 
@@ -225,6 +237,8 @@ public class GimcanaService {
                 .enigmaDestiSeguent(potVeureDesti ? etapa.getEnigmaDestiSeguent() : null)
                 .pista1(etapa.getPista1())
                 .pista2(etapa.getPista2())
+                .pista3Latitud(potVeureDesti && Boolean.TRUE.equals(estat.getPista3MapaDemanada()) ? etapa.getLatitud() : null)
+                .pista3Longitud(potVeureDesti && Boolean.TRUE.equals(estat.getPista3MapaDemanada()) ? etapa.getLongitud() : null)
                 .enigmaIntermigResolt(estat.getEnigmaIntermigResolt())
                 .pistesDemanades(estat.getPistesDemanades())
                 .build();
@@ -241,6 +255,7 @@ public class GimcanaService {
                     estat.setEtapaActualOrdre(seg.getOrdre());
                     estat.setEnigmaIntermigResolt(false);
                     estat.setPistesDemanades(0);
+                    estat.setPista3MapaDemanada(false);
                     estat.setUltimaActualitzacio(Instant.now());
                     registrarEsdeveniment(seg.getOrdre(), "AVANCAR_ETAPA", "Avanc automatic a etapa ordre " + seg.getOrdre());
                 }, () -> registrarEsdeveniment(etapaActual.getOrdre(), "FINAL_GIMCANA", "No hi ha mes etapes disponibles"));
