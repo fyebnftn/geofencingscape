@@ -13,6 +13,69 @@ const state = {
   enigmaKey: null
 };
 
+const RICH_TEXT_TAGS = new Set([
+  "b", "strong", "i", "em", "u", "s", "br", "p", "div",
+  "ul", "ol", "li", "blockquote"
+]);
+
+function sanitizeRichNode(node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return document.createTextNode(node.nodeValue || "");
+  }
+
+  if (node.nodeType !== Node.ELEMENT_NODE) {
+    return document.createDocumentFragment();
+  }
+
+  const tag = node.tagName.toLowerCase();
+  if (tag === "img") {
+    const source = node.getAttribute("src");
+    const alt = node.getAttribute("alt") || "";
+    if (!source) {
+      return document.createTextNode(alt);
+    }
+
+    try {
+      const url = new URL(source, window.location.href);
+      if (url.origin !== window.location.origin || !["http:", "https:"].includes(url.protocol)) {
+        return document.createTextNode(alt);
+      }
+
+      const image = document.createElement("img");
+      image.src = url.href;
+      image.alt = alt;
+      image.loading = "lazy";
+      image.decoding = "async";
+      return image;
+    } catch (err) {
+      return document.createTextNode(alt);
+    }
+  }
+
+  const fragment = document.createDocumentFragment();
+  if (!RICH_TEXT_TAGS.has(tag)) {
+    node.childNodes.forEach((child) => fragment.appendChild(sanitizeRichNode(child)));
+    return fragment;
+  }
+
+  const element = document.createElement(tag);
+  node.childNodes.forEach((child) => element.appendChild(sanitizeRichNode(child)));
+  return element;
+}
+
+function setRichContent(element, value) {
+  element.replaceChildren();
+  if (!value) {
+    return;
+  }
+
+  const template = document.createElement("template");
+  template.innerHTML = String(value);
+  template.content.childNodes.forEach((node) => {
+    element.appendChild(sanitizeRichNode(node));
+  });
+}
+
 function parseOpcions(raw) {
   if (!raw) {
     return [];
@@ -46,11 +109,11 @@ function render(estat) {
   $("badge-etapa").textContent = "Etapa " + estat.etapaActualOrdre;
   $("titol").textContent = estat.titol || "Etapa";
   $("subtitol").textContent = estat.subtitol || "";
-  $("intro").textContent = estat.introText || "";
+  setRichContent($("intro"), estat.introText);
 
   const avis = $("avis");
   if (estat.avisMoto) {
-    avis.textContent = estat.avisMoto;
+    setRichContent(avis, estat.avisMoto);
     avis.classList.remove("hidden");
   } else {
     avis.classList.add("hidden");
@@ -100,7 +163,10 @@ function obtenirRespostaForm(form) {
 }
 
 function renderEnigma(estat) {
-  $("pregunta").textContent = estat.preguntaEnigma || "RResuelve el siguiente enigma para desbloquear el próximo destino.";
+  setRichContent(
+    $("pregunta"),
+    estat.preguntaEnigma || "Resuelve el siguiente enigma para desbloquear el próximo destino."
+  );
   setFeedback("", "");
 
   const form = $("form-enigma");
@@ -167,7 +233,7 @@ function renderEnigma(estat) {
 function renderHint(id, shown, text) {
   const el = $(id);
   if (shown && text) {
-    el.textContent = text;
+    setRichContent(el, text);
     el.classList.remove("hidden");
   } else {
     el.classList.add("hidden");
@@ -175,7 +241,10 @@ function renderHint(id, shown, text) {
 }
 
 function renderDesti(estat) {
-  $("desti").textContent = estat.enigmaDestiSeguent || "Etapa final alcanzada. ¡Disfruta del final!";
+  setRichContent(
+    $("desti"),
+    estat.enigmaDestiSeguent || "Etapa final alcanzada. ¡Disfruta del final!"
+  );
   renderHint("hint1", state.hint1Shown, estat.pista1);
   renderHint("hint2", state.hint2Shown, estat.pista2);
 }
