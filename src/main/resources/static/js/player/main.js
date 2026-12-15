@@ -1,0 +1,265 @@
+import { api } from "../common/api.js";
+import { $, escapeHtml, setStatus } from "../common/dom.js";
+
+const GEO_INTERVAL_MS = 5000;
+
+const state = {
+  current: null,
+  lastEtapaOrdre: null,
+  hint1Shown: false,
+  hint2Shown: false,
+  geoTimer: null,
+  requestInFlight: false
+};
+
+function parseOpcions(raw) {
+  if (!raw) {
+    return [];
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  if ((trimmed.startsWith("[") && trimmed.endsWith("]")) || (trimmed.startsWith("\"") && trimmed.endsWith("\""))) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.map((x) => String(x).trim()).filter(Boolean);
+      }
+    } catch (err) {
+      // not valid JSON: fall back to "|" separated values
+    }
+  }
+
+  return trimmed.split("|").map((x) => x.trim()).filter(Boolean);
+}
+
+function render(estat) {
+  state.current = estat;
+  if (state.lastEtapaOrdre === null) {
+    state.lastEtapaOrdre = estat.etapaActualOrdre;
+  }
+
+  $("badge-etapa").textContent = "Etapa " + estat.etapaActualOrdre;
+  $("titol").textContent = estat.titol || "Etapa";
+  $("subtitol").textContent = estat.subtitol || "";
+  $("intro").textContent = estat.introText || "";
+
+  const avis = $("avis");
+  if (estat.avisMoto) {
+    avis.textContent = estat.avisMoto;
+    avis.classList.remove("hidden");
+  } else {
+    avis.classList.add("hidden");
+  }
+
+  const video = $("video");
+  if (estat.videoUrl) {
+    video.src = estat.videoUrl;
+    video.classList.remove("hidden");
+  } else {
+    video.removeAttribute("src");
+    video.classList.add("hidden");
+  }
+
+  if (estat.teEnigmaIntermig && !estat.enigmaIntermigResolt) {
+    renderEnigma(estat);
+    $("enigma-card").classList.remove("hidden");
+    $("desti-card").classList.add("hidden");
+  } else {
+    $("enigma-card").classList.add("hidden");
+    renderDesti(estat);
+    $("desti-card").classList.remove("hidden");
+  }
+}
+
+function setFeedback(msg, type) {
+  setStatus($("feedback-enigma"), msg, type);
+}
+
+function obtenirRespostaForm(form) {
+  const checked = form.querySelector('input[type="radio"][name="resposta"]:checked');
+  if (checked) {
+    return checked.value;
+  }
+
+  const textInput = form.querySelector('input[type="text"][name="resposta"]');
+  return textInput ? textInput.value.trim() : "";
+}
+
+function renderEnigma(estat) {
+  $("pregunta").textContent = estat.preguntaEnigma || "Resol l'enigma per desbloquejar el desti seguent.";
+  setFeedback("", "");
+
+  const form = $("form-enigma");
+  form.innerHTML = "";
+
+  if ((estat.tipusPregunta || "").toUpperCase() === "RADIO") {
+    const list = document.createElement("div");
+    list.className = "radio-list";
+
+    parseOpcions(estat.opcionsJson).forEach((opt, idx) => {
+      const row = document.createElement("label");
+      row.className = "radio-item";
+      row.innerHTML = '<input type="radio" name="resposta" value="' + escapeHtml(opt) + '" id="opt-' + idx + '">'
+        + "<span>" + escapeHtml(opt) + "</span>";
+      list.appendChild(row);
+    });
+
+    form.appendChild(list);
+  } else {
+    const input = document.createElement("input");
+    input.className = "input";
+    input.name = "resposta";
+    input.type = "text";
+    input.placeholder = "Escriu la resposta";
+    input.required = true;
+    form.appendChild(input);
+  }
+
+  const submit = document.createElement("button");
+  submit.type = "submit";
+  submit.className = "btn";
+  submit.textContent = "Validar resposta";
+  form.appendChild(submit);
+
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const resposta = obtenirRespostaForm(form);
+    if (!resposta) {
+      setFeedback("Selecciona o escriu una resposta.", "warn");
+      return;
+    }
+
+    try {
+      submit.disabled = true;
+      const result = await api("/api/gimcana/resposta", {
+        method: "POST",
+        body: JSON.stringify({ resposta })
+      });
+
+      if (result && result.correcta) {
+        setFeedback("Resposta correcta!", "ok");
+        await refrescarEstat();
+      } else {
+        setFeedback("Resposta incorrecta. Torna-ho a provar.", "err");
+      }
+    } catch (err) {
+      setFeedback("Error validant resposta.", "err");
+    } finally {
+      submit.disabled = false;
+    }
+  };
+}
+
+function renderHint(id, shown, text) {
+  const el = $(id);
+  if (shown && text) {
+    el.textContent = text;
+    el.classList.remove("hidden");
+  } else {
+    el.classList.add("hidden");
+  }
+}
+
+function renderDesti(estat) {
+  $("desti").textContent = estat.enigmaDestiSeguent || "Etapa final assolida. Gaudeix del final!";
+  renderHint("hint1", state.hint1Shown, estat.pista1);
+  renderHint("hint2", state.hint2Shown, estat.pista2);
+}
+
+async function refrescarEstat() {
+  render(await api("/api/gimcana/estat"));
+}
+
+async function demanarPista(nivell) {
+  try {
+    await api("/api/gimcana/pista/" + nivell, { method: "POST" });
+    if (nivell === 1) {
+      state.hint1Shown = true;
+    }
+    if (nivell === 2) {
+      state.hint2Shown = true;
+    }
+    await refrescarEstat();
+  } catch (err) {
+    alert("No s'ha pogut demanar la pista " + nivell);
+  }
+}
+
+function enviarUbicacio() {
+  if (state.requestInFlight) {
+    return;
+  }
+
+  const geoStatus = $("geo-status");
+
+  if (!navigator.geolocation) {
+    setStatus(geoStatus, "Geolocalitzacio no suportada", "err");
+    return;
+  }
+
+  state.requestInFlight = true;
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    try {
+      setStatus(geoStatus, "Ubicacio enviada");
+
+      const before = state.current ? state.current.etapaActualOrdre : null;
+      const estat = await api("/api/gimcana/ubicacio", {
+        method: "POST",
+        body: JSON.stringify({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude
+        })
+      });
+
+      render(estat);
+      const after = estat ? estat.etapaActualOrdre : null;
+
+      if (before !== null && after !== null && after !== before) {
+        if (navigator.vibrate) {
+          navigator.vibrate([180, 60, 220]);
+        }
+        state.hint1Shown = false;
+        state.hint2Shown = false;
+        await refrescarEstat();
+      }
+
+      state.lastEtapaOrdre = after;
+    } catch (err) {
+      setStatus(geoStatus, "Error enviant ubicacio", "err");
+    } finally {
+      state.requestInFlight = false;
+    }
+  }, () => {
+    setStatus(geoStatus, "Permis de geolocalitzacio denegat", "warn");
+    state.requestInFlight = false;
+  }, {
+    enableHighAccuracy: true,
+    maximumAge: 3000,
+    timeout: 7000
+  });
+}
+
+function initEvents() {
+  $("btn-pista1").addEventListener("click", () => demanarPista(1));
+  $("btn-pista2").addEventListener("click", () => demanarPista(2));
+  $("btn-recarregar").addEventListener("click", refrescarEstat);
+}
+
+async function bootstrap() {
+  initEvents();
+  try {
+    await refrescarEstat();
+  } catch (err) {
+    $("titol").textContent = "Error carregant partida";
+    $("intro").textContent = "No s'ha pogut connectar amb el servidor.";
+  }
+
+  enviarUbicacio();
+  state.geoTimer = setInterval(enviarUbicacio, GEO_INTERVAL_MS);
+}
+
+bootstrap();
