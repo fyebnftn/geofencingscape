@@ -9,7 +9,8 @@ const state = {
   hint1Shown: false,
   hint2Shown: false,
   geoTimer: null,
-  requestInFlight: false
+  requestInFlight: false,
+  enigmaKey: null
 };
 
 function parseOpcions(raw) {
@@ -57,15 +58,24 @@ function render(estat) {
 
   const video = $("video");
   if (estat.videoUrl) {
-    video.src = estat.videoUrl;
+    if (video.getAttribute("src") !== estat.videoUrl) {
+      video.src = estat.videoUrl;
+    }
     video.classList.remove("hidden");
   } else {
-    video.removeAttribute("src");
+    if (video.hasAttribute("src")) {
+      video.removeAttribute("src");
+      video.load();
+    }
     video.classList.add("hidden");
   }
 
   if (estat.teEnigmaIntermig && !estat.enigmaIntermigResolt) {
-    renderEnigma(estat);
+    const enigmaKey = estat.etapaActualOrdre + "|" + estat.preguntaEnigma;
+    if (state.enigmaKey !== enigmaKey) {
+      state.enigmaKey = enigmaKey;
+      renderEnigma(estat);
+    }
     $("enigma-card").classList.remove("hidden");
     $("desti-card").classList.add("hidden");
   } else {
@@ -90,7 +100,7 @@ function obtenirRespostaForm(form) {
 }
 
 function renderEnigma(estat) {
-  $("pregunta").textContent = estat.preguntaEnigma || "Resol l'enigma per desbloquejar el desti seguent.";
+  $("pregunta").textContent = estat.preguntaEnigma || "RResuelve el siguiente enigma para desbloquear el próximo destino.";
   setFeedback("", "");
 
   const form = $("form-enigma");
@@ -114,7 +124,7 @@ function renderEnigma(estat) {
     input.className = "input";
     input.name = "resposta";
     input.type = "text";
-    input.placeholder = "Escriu la resposta";
+    input.placeholder = "Escribe la respuesta";
     input.required = true;
     form.appendChild(input);
   }
@@ -122,14 +132,14 @@ function renderEnigma(estat) {
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "btn";
-  submit.textContent = "Validar resposta";
+  submit.textContent = "Validar respuesta";
   form.appendChild(submit);
 
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     const resposta = obtenirRespostaForm(form);
     if (!resposta) {
-      setFeedback("Selecciona o escriu una resposta.", "warn");
+      setFeedback("Selecciona o escribe una respuesta.", "warn");
       return;
     }
 
@@ -144,10 +154,10 @@ function renderEnigma(estat) {
         setFeedback("Resposta correcta!", "ok");
         await refrescarEstat();
       } else {
-        setFeedback("Resposta incorrecta. Torna-ho a provar.", "err");
+        setFeedback("Respuesta incorrecta. Inténtalo de nuevo.", "err");
       }
     } catch (err) {
-      setFeedback("Error validant resposta.", "err");
+      setFeedback("Error validando respuesta.", "err");
     } finally {
       submit.disabled = false;
     }
@@ -165,7 +175,7 @@ function renderHint(id, shown, text) {
 }
 
 function renderDesti(estat) {
-  $("desti").textContent = estat.enigmaDestiSeguent || "Etapa final assolida. Gaudeix del final!";
+  $("desti").textContent = estat.enigmaDestiSeguent || "Etapa final alcanzada. ¡Disfruta del final!";
   renderHint("hint1", state.hint1Shown, estat.pista1);
   renderHint("hint2", state.hint2Shown, estat.pista2);
 }
@@ -185,7 +195,7 @@ async function demanarPista(nivell) {
     }
     await refrescarEstat();
   } catch (err) {
-    alert("No s'ha pogut demanar la pista " + nivell);
+    alert("No se ha podido pedir la pista " + nivell);
   }
 }
 
@@ -197,14 +207,14 @@ function enviarUbicacio() {
   const geoStatus = $("geo-status");
 
   if (!navigator.geolocation) {
-    setStatus(geoStatus, "Geolocalitzacio no suportada", "err");
+    setStatus(geoStatus, "Geolocalización no soportada", "err");
     return;
   }
 
   state.requestInFlight = true;
   navigator.geolocation.getCurrentPosition(async (pos) => {
     try {
-      setStatus(geoStatus, "Ubicacio enviada");
+      setStatus(geoStatus, "Ubicación enviada");
 
       const before = state.current ? state.current.etapaActualOrdre : null;
       const estat = await api("/api/gimcana/ubicacio", {
@@ -229,12 +239,12 @@ function enviarUbicacio() {
 
       state.lastEtapaOrdre = after;
     } catch (err) {
-      setStatus(geoStatus, "Error enviant ubicacio", "err");
+      setStatus(geoStatus, "Error enviando ubicación", "err");
     } finally {
       state.requestInFlight = false;
     }
   }, () => {
-    setStatus(geoStatus, "Permis de geolocalitzacio denegat", "warn");
+    setStatus(geoStatus, "Permiso de geolocalización denegado", "warn");
     state.requestInFlight = false;
   }, {
     enableHighAccuracy: true,
@@ -254,8 +264,8 @@ async function bootstrap() {
   try {
     await refrescarEstat();
   } catch (err) {
-    $("titol").textContent = "Error carregant partida";
-    $("intro").textContent = "No s'ha pogut connectar amb el servidor.";
+    $("titol").textContent = "Error cargando partida";
+    $("intro").textContent = "No se ha podido conectar con el servidor.";
   }
 
   enviarUbicacio();

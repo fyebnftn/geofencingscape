@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <title>Gimcana Aniversari</title>
+  <title>Gimcana Cumple</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/player.css">
   <script type="module" src="js/player/main.js"></script>
@@ -13,7 +13,7 @@
   <main class="app">
     <section class="card stack">
       <span class="badge" id="badge-etapa">Etapa</span>
-      <h1 id="titol">Carregant...</h1>
+      <h1 id="titol">Cargando...</h1>
       <p id="subtitol"></p>
       <p id="intro"></p>
       <p id="avis" class="status warn hidden"></p>
@@ -21,18 +21,18 @@
     </section>
 
     <section id="enigma-card" class="card hidden">
-      <h2>Enigma intermig</h2>
+      <h2>Enigma intermedio</h2>
       <p id="pregunta"></p>
       <form id="form-enigma" class="stack mt-10"></form>
       <p id="feedback-enigma" class="status" aria-live="polite"></p>
     </section>
 
     <section id="desti-card" class="card hidden stack">
-      <h2>Desti seguent</h2>
+      <h2>Destino siguiente</h2>
       <p id="desti"></p>
       <div class="row">
-        <button class="btn secondary" id="btn-pista1" type="button">Demanar pista 1</button>
-        <button class="btn secondary" id="btn-pista2" type="button">Demanar pista 2</button>
+        <button class="btn secondary" id="btn-pista1" type="button">Pedir pista 1</button>
+        <button class="btn secondary" id="btn-pista2" type="button">Pedir pista 2</button>
       </div>
       <div id="hint1" class="hint hidden"></div>
       <div id="hint2" class="hint hidden"></div>
@@ -40,10 +40,10 @@
 
     <section class="card stack">
       <div class="row row--between">
-        <span class="status" id="geo-status" aria-live="polite">Geolocalitzacio pendent</span>
-        <button class="btn warn" id="btn-recarregar" type="button">Recarregar</button>
+        <span class="status" id="geo-status" aria-live="polite">Geolocalización pendiente</span>
+        <button class="btn warn" id="btn-recarregar" type="button">Recargar</button>
       </div>
-      <p class="status">La ubicacio s'envia automaticament cada 5 segons.</p>
+      <p class="status">La ubicación se envía automáticamente cada 5 segundos.</p>
     </section>
   </main>
 </body>
